@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Life HQ · go.html · v1.0 (30 Nov 2026) · home-screen shortcut: opens one page; the first time, asks for access.
+     No manifest on purpose: iPhone then keeps this exact address (with #to=…) as the icon's start page. -->
+<html lang="en-GB" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2ede3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life HQ" id="appTitle">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Life HQ</title>
+<script src="lhq.js"></script>
+<link rel="stylesheet" href="lhq.css">
+<style>
+.wrap{max-width:460px;margin:0 auto;padding:60px 24px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:44px;line-height:1.05;margin:6px 0 14px}
+p{color:var(--muted);margin:0 0 16px}
+.code{font:600 34px/1 ui-monospace,Menlo,monospace;letter-spacing:.22em;margin:10px 0 18px}
+.dots{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+</style>
+</head>
+<body>
+<div class="wrap" id="box"></div>
+<script>
+const q = new URLSearchParams((location.hash || '').slice(1) + '&' + location.search.slice(1));
+const to = LHQ.PAGES[q.get('to')] ? q.get('to') : 'home', page = LHQ.PAGES[to];
+const ep = LHQ.endpoint() || (/^[A-Za-z0-9_-]{20,}$/.test(q.get('p') || '') ? LHQ.epFromId(q.get('p')) : '');
+document.title = page.name; document.getElementById('appTitle').content = page.name;
+const box = document.getElementById('box'), esc = LHQ.esc;
+let timer = null;
+
+function go() { location.replace(page.url); }
+function render(msg) {
+  const p = LHQ.pending();
+  if (p) {
+    box.innerHTML = `<div class="caps">${esc(page.name)}</div><h1 class="serif">Waiting for approval</h1>
+      <p>On your Mac or another connected device, open Life HQ and approve <b>${esc(p.name)}</b>. The code should match:</p>
+      <div class="code">${esc(p.code)}</div><p><span class="dots"></span></p>
+      <div class="row"><button class="danger" onclick="LHQ.cancelRequest();render()">Cancel</button></div>`;
+    clearTimeout(timer); timer = setTimeout(poll, 3500); return;
+  }
+  box.innerHTML = `<div class="caps">${esc(page.name)}</div><h1 class="serif">Connect this shortcut</h1>
+    ${ep ? `<p>The first time only, this icon asks for access. Approve it from any connected device.</p>
+      <div class="row"><input id="nm" value="${esc(LHQ.deviceName(to))}" style="flex:1"><button class="btn" onclick="ask()">Ask for access</button></div>`
+      : `<p>Open this shortcut from a link made in Life HQ › Add shortcut, or paste a setup code.</p>`}
+    <div class="row"><input id="cd" placeholder="Setup code (HQ1.…)" style="flex:1"><button class="ghost" onclick="useCode()">Use code</button></div>
+    <p id="msg">${esc(msg || '')}</p>`;
+}
+async function ask() { try { await LHQ.request(document.getElementById('nm').value.trim() || LHQ.deviceName(to), ep); render(); } catch (e) { render(e.message); } }
+async function useCode() { try { await LHQ.setupCode(document.getElementById('cd').value, LHQ.deviceName(to)); go(); } catch (e) { render(e.message); } }
+async function poll() {
+  try { const r = await LHQ.poll(); if (r.done) return go(); if (r.ended) return render(r.error); } catch (e) {}
+  timer = setTimeout(poll, 3500);
+}
+if (LHQ.paired()) go(); else render();
+</script>
+</body>
+</html>
