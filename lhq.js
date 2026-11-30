@@ -44,7 +44,7 @@
   window.addEventListener('storage', (e) => { if (e.key === 'lhq.theme') applyTheme(); });
   window.addEventListener('pageshow', applyTheme);
 
-  const VERSION = 'v1.5 · 30 Nov';   // also in version.json; bump both with each release
+  const VERSION = 'v1.6 · 1 Dec';   // also in version.json; bump both with each release
 
   const LHQ = {
     LS, PAGES, applyTheme, themePref, VERSION,
