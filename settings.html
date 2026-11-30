@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · settings.html · v1.4 (30 Nov 2026) · one settings page for Life HQ and the Dashboard (theme, Dashboard tabs, devices, suggestions, version) -->
+<!-- Life HQ · settings.html · v1.5 (30 Nov 2026) · Suggest first, Dashboard and Devices fold away, rename devices, shows which device this is; v1.4: one settings page for Life HQ and the Dashboard -->
 <html lang="en-GB" data-theme="paper">
 <head>
 <meta charset="utf-8">
@@ -15,18 +15,37 @@
 <link rel="stylesheet" href="lhq.css">
 <style>
 .page{max-width:640px;margin:0 auto;padding:22px 20px 60px}
-.top{display:flex;align-items:center;gap:10px;margin:0 0 26px}
+.top{display:flex;align-items:center;gap:10px;margin:0}
 .top h1{margin:0;font-size:30px;font-weight:700}
-.sec{margin:0 0 30px}
+.who{margin:4px 0 28px 46px;color:var(--muted);font-size:13.5px}
+.who b{color:var(--text);font-weight:600}
+.sec{margin:0 0 28px}
 .sec>h4{margin:0 0 10px}
-.item .muted b{color:var(--text);font-weight:600}
-.seg.multi button.on{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--amber)}
-[data-theme=ink] .seg.multi button.on{box-shadow:inset 0 0 0 2px #000;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+.chips button.on{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:600}
+.chips.multi button.on{background:transparent;color:var(--text);border-color:var(--amber);box-shadow:inset 0 0 0 .5px var(--amber)}
+[data-theme=ink] .chips.multi button.on{border-width:2px;font-weight:700}
 .links{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
-textarea{width:100%;min-height:76px;resize:vertical}
+.sg textarea{width:100%;min-height:44px;height:44px;resize:none;line-height:1.4;display:block}
+.sg .row{margin:8px 0 0}
+.sg select{border:0;background:transparent;color:var(--muted);padding:4px 0;font-size:13px}
+textarea,input,select{font-size:16px}
 select{min-width:0}
 .sub{margin:16px 0 8px;font-size:13px;color:var(--muted)}
+details.fold{border-top:1px solid var(--line);margin:0}
+details.fold:last-of-type{border-bottom:1px solid var(--line)}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 2px;cursor:pointer;font-weight:600;font-size:15px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .n{color:var(--muted);font-weight:400;font-size:13px}
+details.fold>summary svg{width:16px;height:16px;color:var(--muted);transition:transform .2s}
+details.fold[open]>summary svg{transform:rotate(90deg)}
+details.fold>.in{padding:0 2px 18px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}
+.item input{flex:1;min-width:0}
+.ver{margin-top:28px;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.ver b{color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -35,38 +54,39 @@ select{min-width:0}
     <button class="icon-btn" id="back" title="Back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 class="serif">Settings</h1>
   </header>
+  <p class="who" id="who"></p>
+
+  <section class="sec" id="sgSec">
+    <h4 class="caps">Suggest</h4>
+    <div class="sg">
+      <textarea id="sgText" rows="1" placeholder="A change you’d like…" maxlength="2000" aria-label="Suggestion"></textarea>
+      <div class="row"><select id="sgApp" aria-label="For which app"></select><span class="sp"></span><button class="btn" id="sgSend">Send</button></div>
+    </div>
+  </section>
 
   <section class="sec">
     <h4 class="caps">Theme</h4>
     <div class="seg" id="themes"></div>
   </section>
 
-  <section class="sec">
-    <h4 class="caps">Dashboard</h4>
-    <div class="sub">Tabs on this device</div>
-    <div class="seg multi" id="tabs"></div>
-    <div class="sub">Opens on</div>
-    <div class="seg" id="start"></div>
-    <div id="dashMore" style="margin-top:14px"></div>
-  </section>
+  <details class="fold" id="dashFold">
+    <summary><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Dashboard<span class="sp"></span><span class="n" id="dashN"></span></summary>
+    <div class="in">
+      <div class="sub" style="margin-top:0">Tabs</div>
+      <div class="chips multi" id="tabs"></div>
+      <div class="sub">Opens on</div>
+      <div class="chips" id="start"></div>
+      <div id="dashMore" style="margin-top:14px"></div>
+    </div>
+  </details>
 
-  <section class="sec" id="devSec">
-    <h4 class="caps">Devices</h4>
-    <div id="devs"></div>
-  </section>
+  <details class="fold" id="devFold">
+    <summary><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Devices<span class="sp"></span><span class="n" id="devN"></span></summary>
+    <div class="in" id="devs"></div>
+  </details>
 
-  <section class="sec" id="sgSec">
-    <h4 class="caps">Suggest</h4>
-    <div class="seg" id="sgApp"></div>
-    <textarea id="sgText" style="margin-top:10px" placeholder="A change you’d like…" maxlength="2000"></textarea>
-    <div class="row"><span class="sp"></span><button class="btn" id="sgSend">Send</button></div>
-  </section>
-
-  <section class="sec">
-    <h4 class="caps">Version</h4>
-    <div class="item"><span class="sp">Life HQ <b id="vL"></b> · Dashboard <b id="vD"></b><br><span class="muted" id="upd"></span></span>
-      <button class="ghost" id="check">Check for updates</button></div>
-  </section>
+  <div class="ver"><span>Life HQ <b id="vL"></b> · Dashboard <b id="vD"></b></span><span id="upd"></span><span class="sp"></span>
+    <button class="ghost" id="check">Check for updates</button></div>
 </main>
 
 <script>
@@ -95,6 +115,7 @@ function paintDash() {
     if (!next.length) return LHQ.toast('Keep at least one tab');
     LS.set('tabs', next); paintDash();
   });
+  $('dashN').textContent = on.length === TABS.length ? 'All tabs' : on.length + ' of ' + TABS.length + ' tabs';
   const shown = TABS.filter(([k]) => on.includes(k)), cur = start && on.includes(start) ? start : '';
   seg($('start'), [['', 'Default']].concat(shown), (k) => k === cur, (k) => { if (k) LS.set('start', k); else LS.del('start'); paintDash(); });
   const L = [['Health tracker', 'https://docs.google.com/spreadsheets/d/1QkafN7IUI48_fNUCXt7eW6dty-is6qXV-SKTliwmRLY/edit'], ['Life HQ sheet', 'https://docs.google.com/spreadsheets/d/1apxgN6nt1-eRLEs4FPoLxlz_jCRTNHENTv1BKb0A3Ss/edit'], ['Todoist', 'https://app.todoist.com/app/today']];
@@ -114,18 +135,43 @@ async function loadDevices() {
   try { const [d, a] = await Promise.all([LHQ.call('devices'), LHQ.call('pair_pending')]); if (d.success) { devices = d.devices; me = d.me; } asks = a.success ? a.requests : []; } catch (e) {}
   paintDevices();
 }
+let editing = '';
 function paintDevices() {
+  $('devN').innerHTML = !LHQ.paired() ? 'Not connected' : (asks.length ? '<span class="dot"></span> ' + asks.length + ' waiting · ' : '') + (devices ? devices.length + ' connected' : '');
+  if (asks.length) $('devFold').open = true;
   if (!LHQ.paired()) { $('devs').innerHTML = `<div class="item"><span class="sp">Not connected</span><a class="btn" href="/life-hq/">Connect</a></div>`; return; }
   const keys = ['home', 'today', 'log', 'sort', 'health', 'money', 'ahead', 'systems'];
+  const list = devices ? devices.slice().sort((x, y) => (y.id === me) - (x.id === me)) : null;
+  const row = (d) => d.id === editing
+    ? `<div class="item"><input id="rnIn" value="${esc(d.name)}" maxlength="40" aria-label="New name"><button class="ghost" onclick="editing='';paintDevices()">Cancel</button><button class="btn" onclick="rename('${d.id}')">Save</button></div>`
+    : `<div class="item"><span class="sp">${esc(d.name)}${d.id === me ? ' <span class="tag">this one</span>' : ''}<br><span class="muted">${esc(d.lastUsed)}</span></span>
+      <button class="danger" onclick="editing='${d.id}';paintDevices();$('rnIn').select()">Rename</button>
+      <button class="danger" onclick="removeDevice('${d.id}')">${d.id === me ? 'Disconnect' : 'Remove'}</button></div>`;
   $('devs').innerHTML =
     asks.map((a) => `<div class="item"><span class="sp"><b>${esc(a.name)}</b> <span class="muted">wants access · ${esc(a.code)}</span></span>
       <button class="ghost" onclick="decide('${a.req}',false)">Deny</button><button class="btn" onclick="decide('${a.req}',true)">Approve</button></div>`).join('') +
-    (devices ? devices.map((d) => `<div class="item"><span class="sp">${esc(d.name)}${d.id === me ? ' <span class="tag">this one</span>' : ''}<br><span class="muted">${esc(d.lastUsed)}</span></span>
-      <button class="danger" onclick="removeDevice('${d.id}')">${d.id === me ? 'Disconnect' : 'Remove'}</button></div>`).join('') : '<div class="item"><span class="muted">Loading…</span></div>') +
+    (list ? list.map(row).join('') : '<div class="item"><span class="muted">Loading…</span></div>') +
     `<div class="item"><span class="sp">Shortcut to</span><select id="scPick">${keys.map((k) => `<option value="${k}" ${k === scKey ? 'selected' : ''}>${LHQ.PAGES[k].name}</option>`).join('')}</select>
       <button class="ghost" onclick="copyShortcut()">Copy link</button></div>` +
     (window.Notification && Notification.permission !== 'granted' ? `<div class="item"><span class="sp">Alerts for new devices</span><button class="ghost" onclick="allowAlerts()">Turn on</button></div>` : '');
   $('scPick').onchange = (e) => { scKey = e.target.value; };
+  if ($('rnIn')) $('rnIn').onkeydown = (e) => { if (e.key === 'Enter') rename(editing); if (e.key === 'Escape') { editing = ''; paintDevices(); } };
+}
+async function rename(id) {
+  const name = $('rnIn').value.trim(); if (!name) return;
+  try {
+    const r = await LHQ.call('rename', { id, name });
+    if (!r.success) throw new Error(r.error === 'Unknown action.' ? 'Renaming needs the receiver update (Api.gs v99).' : r.error);
+    const d = devices.find((x) => x.id === id); if (d) d.name = r.name;
+    if (id === me) { const cur = LHQ.device() || {}; LS.set('device', Object.assign(cur, { id, name: r.name })); paintWho(); }
+    editing = ''; LHQ.toast('Renamed');
+  } catch (e) { LHQ.toast(e.message); }
+  paintDevices();
+}
+/* which device these settings belong to (theme and tabs are saved on this device only) */
+function paintWho() {
+  const d = LHQ.device();
+  $('who').innerHTML = LHQ.paired() && d && d.name ? `For this device: <b>${esc(d.name)}</b>` : `For this device · <b>not connected</b>`;
 }
 async function decide(req, ok) {
   try { const r = await LHQ.call(ok ? 'pair_approve' : 'pair_deny', { req }); LHQ.toast(r.success ? (ok ? 'Approved' : 'Denied') : r.error); } catch (e) { LHQ.toast(e.message); }
@@ -135,7 +181,7 @@ async function removeDevice(id) {
   const d = (devices || []).find((x) => x.id === id); if (!d) return;
   if (!confirm(id === me ? 'Disconnect this device?' : `Remove ${d.name}? It will need approving again.`)) return;
   try { await LHQ.call('revoke', { id }); } catch (e) {}
-  if (id === me) { LHQ.forget(); paintDash(); }
+  if (id === me) { LHQ.forget(); paint(); }
   loadDevices();
 }
 function copyShortcut() {
@@ -150,12 +196,14 @@ const fromApp = /health-log/.test(FROM) ? 'Dashboard' : /sort/.test(FROM) ? 'Sor
 let sgApp = fromApp;
 function paintSuggest() {
   $('sgSec').hidden = !LHQ.paired();
-  seg($('sgApp'), ['Life HQ', 'Dashboard', 'Sort', 'Systems'].map((a) => [a, a]), (k) => k === sgApp, (k) => { sgApp = k; paintSuggest(); });
+  $('sgApp').innerHTML = ['Life HQ', 'Dashboard', 'Sort', 'Systems'].map((a) => `<option value="${a}" ${a === sgApp ? 'selected' : ''}>For ${a}</option>`).join('');
+  $('sgApp').onchange = (e) => { sgApp = e.target.value; };
 }
+$('sgText').oninput = (e) => { const t = e.target; t.style.height = 'auto'; t.style.height = Math.max(44, t.scrollHeight + 2) + 'px'; };
 $('sgSend').onclick = async () => {
   const b = $('sgSend'), t = $('sgText').value.trim(); if (!t || b.disabled) return;
   b.disabled = true;
-  try { await LHQ.suggest(sgApp, t); $('sgText').value = ''; LHQ.toast('Sent to the inbox'); } catch (e) { LHQ.toast(e.message); }
+  try { await LHQ.suggest(sgApp, t); $('sgText').value = ''; $('sgText').style.height = ''; LHQ.toast('Sent to the inbox'); } catch (e) { LHQ.toast(e.message); }
   b.disabled = false;
 };
 
@@ -167,13 +215,14 @@ $('check').onclick = async () => {
     const get = (u) => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => j.version).catch(() => '');
     const [l, d] = await Promise.all([get('/life-hq/version.json'), get('/health-log/version.json')]);
     const newer = [l && l !== LHQ.VERSION ? 'Life HQ ' + l : '', d && d !== LS.get('appVersion', '') ? 'Dashboard ' + d : ''].filter(Boolean);
-    $('upd').innerHTML = newer.length ? `${esc(newer.join(' · '))} · <a href="#" onclick="LHQ.update();return false">Update</a>` : 'Up to date';
+    $('upd').innerHTML = newer.length ? `${esc(newer.join(' · '))} · <a href="#" onclick="LHQ.update();return false">Update</a>` : '· Up to date';
   } catch (e) { $('upd').textContent = 'Couldn’t check'; }
 };
 
-function paint() { paintTheme(); paintDash(); paintDevices(); paintSuggest(); paintVersion(); }
+function paint() { paintWho(); paintTheme(); paintDash(); paintDevices(); paintSuggest(); paintVersion(); }
 paint(); loadDevices();
 window.addEventListener('pageshow', (e) => { if (e.persisted) { paint(); loadDevices(); } });
+window.addEventListener('storage', (e) => { if (e.key === 'lhq.theme') paintTheme(); if (e.key === 'hl.tabs' || e.key === 'hl.start') paintDash(); });
 </script>
 </body>
 </html>

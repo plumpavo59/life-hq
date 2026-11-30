@@ -1,4 +1,4 @@
-/* Life HQ · lhq.js · v1.4 (30 Nov 2026) · one settings page (settings.html) for Life HQ and the Dashboard; theme follows across open pages
+/* Life HQ · lhq.js · v1.5 (30 Nov 2026) · v1.5: settings page tidied (folds, rename devices); v1.4: one settings page (settings.html) for Life HQ and the Dashboard; theme follows across open pages
    Shared by every Life HQ page on plumpavo59.github.io (home, go, settings, Systems Hub, Sort, and the Dashboard's storage).
    One device token for everything: it lives in localStorage as hl.endpoint / hl.token / hl.device,
    the same keys the Dashboard (health-log) uses, so pairing one pairs the other.
@@ -44,7 +44,7 @@
   window.addEventListener('storage', (e) => { if (e.key === 'lhq.theme') applyTheme(); });
   window.addEventListener('pageshow', applyTheme);
 
-  const VERSION = 'v1.4 · 30 Nov';   // also in version.json; bump both with each release
+  const VERSION = 'v1.5 · 30 Nov';   // also in version.json; bump both with each release
 
   const LHQ = {
     LS, PAGES, applyTheme, themePref, VERSION,
