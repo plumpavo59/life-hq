@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · index.html · v1.1 (30 Nov 2026) · home: day, tiles, next reset, devices, shortcuts, settings with version and updates -->
+<!-- Life HQ · index.html · v1.2 (30 Nov 2026) · quieter home (live lines only, footer at the bottom), alerts for devices asking to connect -->
 <html lang="en-GB" data-theme="paper">
 <head>
 <meta charset="utf-8">
@@ -16,7 +16,8 @@
 <script src="lhq.js"></script>
 <link rel="stylesheet" href="lhq.css">
 <style>
-.page{max-width:780px;margin:0 auto;padding:34px 22px 40px}
+.page{max-width:780px;margin:0 auto;padding:34px 22px 18px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.tile .s:empty{display:none}
 .mast{display:flex;align-items:flex-start;gap:14px;padding:0 4px 26px}
 .day{font-size:clamp(44px,11vw,64px);line-height:1;font-weight:700;letter-spacing:-.01em}
 .date{margin-top:12px}
@@ -39,7 +40,7 @@
 .ask{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ask .who{flex:1;min-width:160px}
 .ask .match{font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.15em}
-.foot{padding:30px 4px 0;color:var(--faint);font-size:12px;display:flex;gap:12px}
+.foot{margin-top:auto;padding:30px 4px 0;color:var(--faint);font-size:11px;display:flex;gap:14px}
 .foot a{text-decoration:none}.foot a:hover{color:var(--amber)}
 .linkbox{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--input);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
 ol.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}
@@ -61,7 +62,6 @@ ol.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}
   <section id="gate"></section>
   <section id="asks"></section>
   <nav class="tiles" id="tiles" aria-label="Apps"></nav>
-  <section class="strip" id="strip"></section>
   <div class="foot"><span id="ver"></span><span class="sp"></span><a href="#" onclick="openMenu('devices');return false">Devices</a><a href="#" onclick="openMenu('look');return false">Settings</a></div>
 </main>
 
@@ -93,15 +93,15 @@ const MARU = 'https://script.google.com/macros/s/AKfycbwF6vHgk8nXJv62Yst40gel0h-
 
 /* tiles: page key, title, line; external ones open a new window; off = not connected yet (grey) */
 const TILES = [
-  { k: 'today', t: 'Today', s: 'Plans, tasks, events' },
-  { k: 'log', t: 'Log', s: 'Quick entry' },
-  { k: 'sort', t: 'Sort', s: 'What’s waiting', id: 'sSort', ext: true },
-  { k: 'health', t: 'Health', s: 'Trends and records' },
-  { k: 'money', t: 'Money', s: 'This month' },
-  { k: 'systems', t: 'Systems', s: 'AI credits and apps', id: 'sSys' },
-  { k: 'plants', t: 'Plant Room', s: 'Plants and care' },
-  { k: 'maru', t: 'Maru', s: 'House search', href: MARU, ext: true },
-  { k: 'website', t: 'Website', s: 'Not connected yet', off: true }
+  { k: 'today', t: 'Today', s: '' },
+  { k: 'log', t: 'Log', s: '', id: 'sLog' },
+  { k: 'sort', t: 'Sort', s: '', id: 'sSort', ext: true },
+  { k: 'health', t: 'Health', s: '' },
+  { k: 'money', t: 'Money', s: '' },
+  { k: 'systems', t: 'Systems', s: '', id: 'sSys' },
+  { k: 'plants', t: 'Plant Room', s: '' },
+  { k: 'maru', t: 'Maru', s: '', href: MARU, ext: true },
+  { k: 'website', t: 'Website', s: '', off: true }
 ];
 
 function renderTiles() {
@@ -135,7 +135,7 @@ function nextWeekly(a, from = new Date()) {
 }
 function until(d) { const ms = d - Date.now(), dd = Math.floor(ms / DAY), h = Math.floor(ms % DAY / 36e5), m = Math.floor(ms % 36e5 / 6e4); return dd ? `${dd}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; }
 function renderStrip() {
-  if (!HUB || !HUB.accounts || !HUB.accounts.length) { $('strip').innerHTML = ''; return; }
+  if (!HUB || !HUB.accounts || !HUB.accounts.length) return;
   const all = [];
   HUB.accounts.forEach((a) => {
     const w = nextWeekly(a); all.push({ a, at: w, from: new Date(w.getTime() - 7 * DAY), label: 'weekly reset' });
@@ -143,9 +143,6 @@ function renderStrip() {
   });
   all.sort((x, y) => x.at - y.at);
   const n = all[0], frac = n.from ? Math.min(1, (Date.now() - n.from) / (n.at - n.from)) : 0;
-  $('strip').innerHTML = `<div class="caps">Next reset</div>
-    <div class="line"><span>${esc(n.a.name)}</span><span class="when">${until(n.at)} · ${esc(n.label)}</span></div>
-    ${n.from ? `<div class="track"><i style="width:${(frac * 100).toFixed(1)}%"></i></div>` : ''}`;
   const s = $('sSys'); if (s) s.textContent = `${n.a.name.split(' · ')[0]} resets in ${until(n.at)}`;
 }
 
@@ -165,7 +162,7 @@ function renderGate() {
   $('gate').innerHTML = `<div class="card"><h3 class="serif">Connect this device</h3>
     ${ep ? `<p>Ask for access, then approve it from a device that’s already connected.</p>
       <div class="row"><input id="gName" value="${esc(LHQ.deviceName('home'))}" style="flex:1;min-width:180px"><button class="btn" onclick="ask()">Ask for access</button></div>`
-      : `<p>Open a Life HQ link from <b>Devices</b> on a connected device, or paste a setup code (it starts HQ1.).</p>`}
+      : `<p>On your Mac, open Life HQ › <b>Add shortcut</b> › Life HQ, then <b>Share › AirDrop</b> the link to this device. Open it, add it to the Home Screen, and it will ask your Mac for approval.</p>`}
     <div class="row"><input id="gCode" placeholder="Setup code (HQ1.…)" style="flex:1;min-width:180px"><button class="${ep ? 'ghost' : 'btn'}" onclick="useCode()">Use code</button></div>
     <p id="gMsg" style="margin:6px 0 0"></p></div>`;
 }
@@ -183,12 +180,23 @@ let asks = [];
 async function loadAsks() {
   if (!LHQ.paired()) return;
   try { const r = await LHQ.call('pair_pending'); asks = r.success ? r.requests : []; } catch (e) { asks = []; }
-  renderAsks();
+  renderAsks(); alertAsks();
 }
 function renderAsks() {
   $('asks').innerHTML = asks.map((a) => `<div class="card ask"><div class="who"><div class="caps">Wants access</div><div><b>${esc(a.name)}</b></div></div>
     <span class="match" title="Match code">${esc(a.code)}</span>
     <button class="ghost" onclick="decide('${a.req}',false)">Deny</button><button class="btn" onclick="decide('${a.req}',true)">Approve</button></div>`).join('');
+}
+/* v1.2: a system alert when a device asks to connect (if allowed in Settings), and a count in the tab title */
+const seen = new Set();
+function alertAsks() {
+  document.title = asks.length ? `(${asks.length}) Life HQ` : 'Life HQ';
+  asks.forEach((a) => {
+    if (seen.has(a.req)) return; seen.add(a.req);
+    if (window.Notification && Notification.permission === 'granted') {
+      try { const n = new Notification('Life HQ: approve a device?', { body: `${a.name} · code ${a.code}`, tag: a.req }); n.onclick = () => { window.focus(); n.close(); }; } catch (e) {}
+    }
+  });
 }
 async function decide(req, ok) {
   try { const r = await LHQ.call(ok ? 'pair_approve' : 'pair_deny', { req }); LHQ.toast(r.success ? (ok ? 'Approved' : 'Denied') : r.error); } catch (e) { LHQ.toast(e.message); }
@@ -200,6 +208,14 @@ async function refresh() {
   renderGate();
   if (!LHQ.paired()) return;
   loadAsks();
+  LHQ.call('config').then((r) => {   // Log: what's still due today (same rules as the Dashboard's Log tab)
+    const t = r && (r.today || (r.config && r.config.today)), s = $('sLog'); if (!t || !s) return;
+    const h = new Date().getHours() + new Date().getMinutes() / 60, due = [];
+    if (!t.upAt && h < 14) due.push('up time');
+    if (!t.sleepRated && h < 19.5) due.push('sleep');
+    if (!t.stressDone && h >= 19.5) due.push('stress');
+    s.textContent = due.length ? 'Due: ' + due.join(', ') : '';
+  }).catch(() => {});
   LHQ.call('upkeep').then((r) => {
     const u = r && r.upkeep, s = $('sSort');
     if (u && s) s.textContent = u.today ? `${u.today} waiting · ${u.minutes} min` : 'All clear';
@@ -247,6 +263,9 @@ function paint() {
     const t = LHQ.themePref();
     h = `<div class="sec"><h4 class="caps">Theme</h4><div class="seg" id="themes">${[['auto', 'Auto'], ['paper', 'Paper'], ['night', 'Night'], ['ink', 'E-ink']].map(([k, n]) => `<button data-k="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
       <p class="muted" style="font-size:13px;color:var(--muted)">Auto follows the device: Paper by day, Night when it’s dark. E-ink is pure black on white with no motion, for a Kindle or e-ink tablet. Saved on this device only.</p></div>
+      <div class="sec"><h4 class="caps">Alerts</h4>
+        <div class="item"><span class="sp">New devices<br><span class="muted" id="ntf">${window.Notification ? (Notification.permission === 'granted' ? 'On: this device alerts you when a device asks to connect (while Life HQ is open, even in the background).' : 'Get an alert here when a device asks to connect.') : 'This browser can’t show alerts; requests appear at the top of the home page.'}</span></span>
+          ${window.Notification && Notification.permission !== 'granted' ? '<button class="ghost" onclick="allowAlerts()">Turn on</button>' : ''}</div></div>
       <div class="sec"><h4 class="caps">Life HQ</h4>
         <div class="item"><span class="sp">Version <b>${esc(LHQ.VERSION)}</b><br><span class="muted" id="upd">Checks GitHub for the newest version.</span></span>
           <button class="ghost" onclick="checkUpdate()">Check for updates</button></div>
@@ -267,6 +286,7 @@ async function removeDevice(id, name) {
   if (id === me) { LHQ.forget(); $('menu').close(); renderGate(); return; }
   loadDevices();
 }
+async function allowAlerts() { try { await Notification.requestPermission(); } catch (e) {} paint(); }
 async function checkUpdate() {
   const el = $('upd'); el.textContent = 'Checking…';
   try {
@@ -281,7 +301,7 @@ function disconnect() { if (!confirm('Disconnect this device from Life HQ?')) re
 $('ver').textContent = 'Life HQ ' + LHQ.VERSION;
 renderClock(); renderTiles(); renderStrip(); refresh();
 setInterval(() => { renderClock(); renderStrip(); }, 30000);
-setInterval(() => { if (!document.hidden && !$('menu').open) loadAsks(); }, 20000);
+setInterval(() => { if (!$('menu').open) loadAsks(); }, 15000);   // keeps checking in the background, for alerts
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 </script>
 </body>
