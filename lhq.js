@@ -1,4 +1,4 @@
-/* Life HQ · lhq.js · v1.2 (30 Nov 2026)
+/* Life HQ · lhq.js · v1.3 (30 Nov 2026)
    Shared by every Life HQ page on plumpavo59.github.io (home, go, Systems Hub, and the Dashboard's storage).
    One device token for everything: it lives in localStorage as hl.endpoint / hl.token / hl.device,
    the same keys the Dashboard (health-log) uses, so pairing one pairs the other.
@@ -16,7 +16,7 @@
     home:    { name: 'Life HQ',  url: '/life-hq/' },
     today:   { name: 'Today',    url: '/health-log/today/' },
     log:     { name: 'Log',      url: '/health-log/#tab=log' },
-    sort:    { name: 'Sort',     url: '/health-log/#tab=sort' },
+    sort:    { name: 'Sort',     url: '/sort/' },
     health:  { name: 'Health',   url: '/health-log/#tab=trends' },
     money:   { name: 'Money',    url: '/health-log/#tab=money' },
     ahead:   { name: 'Ahead',    url: '/health-log/#tab=ahead' },
@@ -38,14 +38,12 @@
   if (dark) { try { dark.addEventListener('change', applyTheme); } catch (e) { dark.addListener(applyTheme); } }
   applyTheme();
 
-  const VERSION = 'v1.2 · 30 Nov';   // also in version.json; bump both with each release
+  const VERSION = 'v1.3 · 30 Nov';   // also in version.json; bump both with each release
 
   const LHQ = {
     LS, PAGES, applyTheme, themePref, VERSION,
-    /** Sort opens the Sort app itself; its address comes from the receiver's upkeep summary. */
-    sortUrl() { try { return JSON.parse(localStorage.getItem('lhq.sortUrl')) || ''; } catch (e) { return ''; } },
-    setSortUrl(u) { if (/^https:\/\/script\.google\.com\//.test(u || '')) try { localStorage.setItem('lhq.sortUrl', JSON.stringify(u)); } catch (e) {} },
-    pageUrl(k) { return k === 'sort' && this.sortUrl() ? this.sortUrl() : (PAGES[k] || PAGES.home).url; },
+    /** v1.3: Sort is a Life HQ page (/sort/), no longer the Apps Script page. */
+    pageUrl(k) { return (PAGES[k] || PAGES.home).url; },
     /** The newest version on GitHub, without any cached copy. */
     async latest() { const r = await fetch('/life-hq/version.json?t=' + Date.now(), { cache: 'no-store' }); return (await r.json()).version; },
     /** Fetch fresh copies of the Life HQ files, then reload. */
@@ -120,5 +118,6 @@
     },
     esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
   };
+  try { localStorage.removeItem('lhq.sortUrl'); } catch (e) {}   // v1.3: the old Sort app address
   window.LHQ = LHQ;
 })();

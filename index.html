@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · index.html · v1.2 (30 Nov 2026) · quieter home (live lines only, footer at the bottom), alerts for devices asking to connect -->
+<!-- Life HQ · index.html · v1.3 (30 Nov 2026) · Sort opens inside Life HQ (/sort/); v1.2: quieter home (live lines only, footer at the bottom), alerts for devices asking to connect -->
 <html lang="en-GB" data-theme="paper">
 <head>
 <meta charset="utf-8">
@@ -95,7 +95,7 @@ const MARU = 'https://script.google.com/macros/s/AKfycbwF6vHgk8nXJv62Yst40gel0h-
 const TILES = [
   { k: 'today', t: 'Today', s: '' },
   { k: 'log', t: 'Log', s: '', id: 'sLog' },
-  { k: 'sort', t: 'Sort', s: '', id: 'sSort', ext: true },
+  { k: 'sort', t: 'Sort', s: '', id: 'sSort' },
   { k: 'health', t: 'Health', s: '' },
   { k: 'money', t: 'Money', s: '' },
   { k: 'systems', t: 'Systems', s: '', id: 'sSys' },
@@ -219,7 +219,6 @@ async function refresh() {
   LHQ.call('upkeep').then((r) => {
     const u = r && r.upkeep, s = $('sSort');
     if (u && s) s.textContent = u.today ? `${u.today} waiting · ${u.minutes} min` : 'All clear';
-    if (u && u.url) { LHQ.setSortUrl(u.url); const t = $('tSort'); if (t) t.href = u.url; }
   }).catch(() => {});
   LHQ.call('hub_load').then((r) => { if (r && r.success && r.data) { HUB = r.data; renderStrip(); } }).catch(() => {});
 }
