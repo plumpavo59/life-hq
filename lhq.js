@@ -1,4 +1,4 @@
-/* Life HQ · lhq.js · v1.0 (30 Nov 2026)
+/* Life HQ · lhq.js · v1.1 (30 Nov 2026)
    Shared by every Life HQ page on plumpavo59.github.io (home, go, Systems Hub, and the Dashboard's storage).
    One device token for everything: it lives in localStorage as hl.endpoint / hl.token / hl.device,
    the same keys the Dashboard (health-log) uses, so pairing one pairs the other.
@@ -38,8 +38,21 @@
   if (dark) { try { dark.addEventListener('change', applyTheme); } catch (e) { dark.addListener(applyTheme); } }
   applyTheme();
 
+  const VERSION = 'v1.1 · 30 Nov';   // also in version.json; bump both with each release
+
   const LHQ = {
-    LS, PAGES, applyTheme, themePref,
+    LS, PAGES, applyTheme, themePref, VERSION,
+    /** Sort opens the Sort app itself; its address comes from the receiver's upkeep summary. */
+    sortUrl() { try { return JSON.parse(localStorage.getItem('lhq.sortUrl')) || ''; } catch (e) { return ''; } },
+    setSortUrl(u) { if (/^https:\/\/script\.google\.com\//.test(u || '')) try { localStorage.setItem('lhq.sortUrl', JSON.stringify(u)); } catch (e) {} },
+    pageUrl(k) { return k === 'sort' && this.sortUrl() ? this.sortUrl() : (PAGES[k] || PAGES.home).url; },
+    /** The newest version on GitHub, without any cached copy. */
+    async latest() { const r = await fetch('/life-hq/version.json?t=' + Date.now(), { cache: 'no-store' }); return (await r.json()).version; },
+    /** Fetch fresh copies of the Life HQ files, then reload. */
+    async update() {
+      try { await Promise.all(['/life-hq/', '/life-hq/lhq.js', '/life-hq/lhq.css', '/life-hq/go.html', location.pathname].map((u) => fetch(u, { cache: 'reload' }))); } catch (e) {}
+      location.reload();
+    },
     setTheme(t) { try { localStorage.setItem('lhq.theme', JSON.stringify(t)); } catch (e) {} return applyTheme(); },
     endpoint: () => LS.get('endpoint', ''),
     token: () => LS.get('token', ''),

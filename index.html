@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · index.html · v1.0 (30 Nov 2026) · home: day, tiles, next reset, devices and shortcuts -->
+<!-- Life HQ · index.html · v1.1 (30 Nov 2026) · home: day, tiles, next reset, devices, shortcuts, settings with version and updates -->
 <html lang="en-GB" data-theme="paper">
 <head>
 <meta charset="utf-8">
@@ -62,12 +62,12 @@ ol.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}
   <section id="asks"></section>
   <nav class="tiles" id="tiles" aria-label="Apps"></nav>
   <section class="strip" id="strip"></section>
-  <div class="foot"><span>Life HQ</span><span class="sp"></span><a href="#" onclick="openMenu('devices');return false">Devices</a><a href="#" onclick="openMenu('look');return false">Look</a></div>
+  <div class="foot"><span id="ver"></span><span class="sp"></span><a href="#" onclick="openMenu('devices');return false">Devices</a><a href="#" onclick="openMenu('look');return false">Settings</a></div>
 </main>
 
 <dialog id="menu">
   <div class="mhead">
-    <div class="seg" id="seg"><button data-t="devices" class="on">Devices</button><button data-t="shortcut">Add shortcut</button><button data-t="look">Look</button></div>
+    <div class="seg" id="seg"><button data-t="devices" class="on">Devices</button><button data-t="shortcut">Add shortcut</button><button data-t="look">Settings</button></div>
     <div class="sp"></div><button class="btn" onclick="$('menu').close()">Done</button>
   </div>
   <div class="mbody" id="mbody"></div>
@@ -95,7 +95,7 @@ const MARU = 'https://script.google.com/macros/s/AKfycbwF6vHgk8nXJv62Yst40gel0h-
 const TILES = [
   { k: 'today', t: 'Today', s: 'Plans, tasks, events' },
   { k: 'log', t: 'Log', s: 'Quick entry' },
-  { k: 'sort', t: 'Sort', s: 'What’s waiting', id: 'sSort' },
+  { k: 'sort', t: 'Sort', s: 'What’s waiting', id: 'sSort', ext: true },
   { k: 'health', t: 'Health', s: 'Trends and records' },
   { k: 'money', t: 'Money', s: 'This month' },
   { k: 'systems', t: 'Systems', s: 'AI credits and apps', id: 'sSys' },
@@ -108,8 +108,8 @@ function renderTiles() {
   $('tiles').innerHTML = TILES.map((x) => {
     const inner = `${I(ICON[x.k])}<span class="t">${esc(x.t)}</span><span class="s" ${x.id ? `id="${x.id}"` : ''}>${esc(x.s)}</span>${x.ext ? EXT : ''}`;
     if (x.off) return `<div class="tile off" aria-disabled="true" title="Not connected to Life HQ yet">${inner}</div>`;
-    const href = x.href || LHQ.PAGES[x.k].url;
-    return `<a class="tile" href="${esc(href)}" ${x.ext ? 'target="_blank" rel="noopener"' : ''}>${inner}</a>`;
+    const href = x.href || LHQ.pageUrl(x.k);
+    return `<a class="tile" ${x.k === 'sort' ? 'id="tSort"' : ''} href="${esc(href)}" ${x.ext ? 'target="_blank" rel="noopener"' : ''}>${inner}</a>`;
   }).join('');
 }
 
@@ -203,6 +203,7 @@ async function refresh() {
   LHQ.call('upkeep').then((r) => {
     const u = r && r.upkeep, s = $('sSort');
     if (u && s) s.textContent = u.today ? `${u.today} waiting · ${u.minutes} min` : 'All clear';
+    if (u && u.url) { LHQ.setSortUrl(u.url); const t = $('tSort'); if (t) t.href = u.url; }
   }).catch(() => {});
   LHQ.call('hub_load').then((r) => { if (r && r.success && r.data) { HUB = r.data; renderStrip(); } }).catch(() => {});
 }
@@ -246,6 +247,10 @@ function paint() {
     const t = LHQ.themePref();
     h = `<div class="sec"><h4 class="caps">Theme</h4><div class="seg" id="themes">${[['auto', 'Auto'], ['paper', 'Paper'], ['night', 'Night'], ['ink', 'E-ink']].map(([k, n]) => `<button data-k="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
       <p class="muted" style="font-size:13px;color:var(--muted)">Auto follows the device: Paper by day, Night when it’s dark. E-ink is pure black on white with no motion, for a Kindle or e-ink tablet. Saved on this device only.</p></div>
+      <div class="sec"><h4 class="caps">Life HQ</h4>
+        <div class="item"><span class="sp">Version <b>${esc(LHQ.VERSION)}</b><br><span class="muted" id="upd">Checks GitHub for the newest version.</span></span>
+          <button class="ghost" onclick="checkUpdate()">Check for updates</button></div>
+        <div class="item"><span class="sp">Refresh<br><span class="muted">Reloads this page with fresh data and files.</span></span><button class="ghost" onclick="LHQ.update()">Refresh</button></div></div>
       ${LHQ.paired() ? `<div class="sec"><h4 class="caps">This device</h4><div class="item"><span class="sp">${esc((LHQ.device() || {}).name || 'This device')}</span><button class="danger" onclick="disconnect()">Disconnect</button></div></div>` : ''}`;
   }
   $('mbody').innerHTML = h;
@@ -262,9 +267,18 @@ async function removeDevice(id, name) {
   if (id === me) { LHQ.forget(); $('menu').close(); renderGate(); return; }
   loadDevices();
 }
+async function checkUpdate() {
+  const el = $('upd'); el.textContent = 'Checking…';
+  try {
+    const v = await LHQ.latest();
+    if (v === LHQ.VERSION) el.textContent = 'You’re on the newest version.';
+    else el.innerHTML = `${esc(v)} is available. <a href="#" onclick="LHQ.update();return false">Update now</a>`;
+  } catch (e) { el.textContent = 'Couldn’t check (offline?).'; }
+}
 function disconnect() { if (!confirm('Disconnect this device from Life HQ?')) return; const d = LHQ.device(); if (d) removeDevice(d.id, d.name); }
 
 /* start */
+$('ver').textContent = 'Life HQ ' + LHQ.VERSION;
 renderClock(); renderTiles(); renderStrip(); refresh();
 setInterval(() => { renderClock(); renderStrip(); }, 30000);
 setInterval(() => { if (!document.hidden && !$('menu').open) loadAsks(); }, 20000);

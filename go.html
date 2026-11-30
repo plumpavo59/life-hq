@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · go.html · v1.0 (30 Nov 2026) · home-screen shortcut: opens one page; the first time, asks for access.
+<!-- Life HQ · go.html · v1.1 (30 Nov 2026) · home-screen shortcut: opens one page; the first time, asks for access.
      No manifest on purpose: iPhone then keeps this exact address (with #to=…) as the icon's start page. -->
 <html lang="en-GB" data-theme="paper">
 <head>
@@ -33,7 +33,12 @@ document.title = page.name; document.getElementById('appTitle').content = page.n
 const box = document.getElementById('box'), esc = LHQ.esc;
 let timer = null;
 
-function go() { location.replace(page.url); }
+async function go() {
+  if (to === 'sort' && !LHQ.sortUrl()) {   // v1.1: Sort opens the Sort app; learn its address once
+    try { const r = await LHQ.call('upkeep'); if (r.upkeep && r.upkeep.url) LHQ.setSortUrl(r.upkeep.url); } catch (e) {}
+  }
+  location.replace(LHQ.pageUrl(to));
+}
 function render(msg) {
   const p = LHQ.pending();
   if (p) {
