@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · go.html · v1.3 (30 Nov 2026) · home-screen shortcut: opens one page; the first time, asks for access.
+<!-- Life HQ · go.html · v1.4 (30 Nov 2026) · home-screen shortcut: opens one page; the first time, asks for access.
      No manifest on purpose: iPhone then keeps this exact address (with #to=…) as the icon's start page. -->
 <html lang="en-GB" data-theme="paper">
 <head>
@@ -46,7 +46,7 @@ function render(msg) {
   box.innerHTML = `<div class="caps">${esc(page.name)}</div><h1 class="serif">Connect this shortcut</h1>
     ${ep ? `<p>The first time only, this icon asks for access. Approve it from any connected device.</p>
       <div class="row"><input id="nm" value="${esc(LHQ.deviceName(to))}" style="flex:1"><button class="btn" onclick="ask()">Ask for access</button></div>`
-      : `<p>Open this shortcut from a link made in Life HQ › Add shortcut, or paste a setup code.</p>`}
+      : `<p>Open this shortcut from a link made in Life HQ › Settings › Shortcut to, or paste a setup code.</p>`}
     <div class="row"><input id="cd" placeholder="Setup code (HQ1.…)" style="flex:1"><button class="ghost" onclick="useCode()">Use code</button></div>
     <p id="msg">${esc(msg || '')}</p>`;
 }

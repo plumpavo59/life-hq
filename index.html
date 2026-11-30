@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Life HQ · index.html · v1.3 (30 Nov 2026) · Sort opens inside Life HQ (/sort/); v1.2: quieter home (live lines only, footer at the bottom), alerts for devices asking to connect -->
+<!-- Life HQ · index.html · v1.4 (30 Nov 2026) · the cog opens the one settings page (settings.html), shared with the Dashboard; v1.3: Sort opens inside Life HQ (/sort/); v1.2: quieter home (live lines only, footer at the bottom), alerts for devices asking to connect -->
 <html lang="en-GB" data-theme="paper">
 <head>
 <meta charset="utf-8">
@@ -42,9 +42,6 @@
 .ask .match{font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.15em}
 .foot{margin-top:auto;padding:30px 4px 0;color:var(--faint);font-size:11px;display:flex;gap:14px}
 .foot a{text-decoration:none}.foot a:hover{color:var(--amber)}
-.linkbox{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--input);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
-ol.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}
-.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -56,22 +53,15 @@ ol.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}
     </div>
     <div class="sp"></div>
     <svg class="sky" id="sky" viewBox="0 0 120 62" aria-hidden="true"></svg>
-    <button class="icon-btn menu-btn" title="Devices and settings" onclick="openMenu()"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+    <a class="icon-btn menu-btn" title="Settings" aria-label="Settings" href="settings.html"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </header>
 
   <section id="gate"></section>
   <section id="asks"></section>
   <nav class="tiles" id="tiles" aria-label="Apps"></nav>
-  <div class="foot"><span id="ver"></span><span class="sp"></span><a href="#" onclick="openMenu('devices');return false">Devices</a><a href="#" onclick="openMenu('look');return false">Settings</a></div>
+  <div class="foot"><span id="ver"></span></div>
 </main>
 
-<dialog id="menu">
-  <div class="mhead">
-    <div class="seg" id="seg"><button data-t="devices" class="on">Devices</button><button data-t="shortcut">Add shortcut</button><button data-t="look">Settings</button></div>
-    <div class="sp"></div><button class="btn" onclick="$('menu').close()">Done</button>
-  </div>
-  <div class="mbody" id="mbody"></div>
-</dialog>
 
 <script>
 const $ = (id) => document.getElementById(id), esc = LHQ.esc, DAY = 864e5;
@@ -162,7 +152,7 @@ function renderGate() {
   $('gate').innerHTML = `<div class="card"><h3 class="serif">Connect this device</h3>
     ${ep ? `<p>Ask for access, then approve it from a device that’s already connected.</p>
       <div class="row"><input id="gName" value="${esc(LHQ.deviceName('home'))}" style="flex:1;min-width:180px"><button class="btn" onclick="ask()">Ask for access</button></div>`
-      : `<p>On your Mac, open Life HQ › <b>Add shortcut</b> › Life HQ, then <b>Share › AirDrop</b> the link to this device. Open it, add it to the Home Screen, and it will ask your Mac for approval.</p>`}
+      : `<p>On your Mac, open Life HQ › Settings › <b>Shortcut to</b> Life HQ, then <b>Share › AirDrop</b> the link to this device. Open it, add it to the Home Screen, and it will ask your Mac for approval.</p>`}
     <div class="row"><input id="gCode" placeholder="Setup code (HQ1.…)" style="flex:1;min-width:180px"><button class="${ep ? 'ghost' : 'btn'}" onclick="useCode()">Use code</button></div>
     <p id="gMsg" style="margin:6px 0 0"></p></div>`;
 }
@@ -200,7 +190,7 @@ function alertAsks() {
 }
 async function decide(req, ok) {
   try { const r = await LHQ.call(ok ? 'pair_approve' : 'pair_deny', { req }); LHQ.toast(r.success ? (ok ? 'Approved' : 'Denied') : r.error); } catch (e) { LHQ.toast(e.message); }
-  loadAsks(); if ($('menu').open) paint();
+  loadAsks();
 }
 
 /* live bits: Sort's counts and the hub data */
@@ -223,84 +213,11 @@ async function refresh() {
   LHQ.call('hub_load').then((r) => { if (r && r.success && r.data) { HUB = r.data; renderStrip(); } }).catch(() => {});
 }
 
-/* menu: devices, shortcuts, look */
-let tab = 'devices', devices = null, me = '';
-function openMenu(t) { tab = t || 'devices'; paint(); $('menu').showModal(); if (tab === 'devices') loadDevices(); }
-$('seg').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; tab = t; paint(); if (t === 'devices') loadDevices(); };
-async function loadDevices() {
-  if (!LHQ.paired()) return;
-  try { const r = await LHQ.call('devices'); if (r.success) { devices = r.devices; me = r.me; } } catch (e) {}
-  await loadAsks(); if (tab === 'devices') paint();
-}
-function paint() {
-  [...$('seg').children].forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
-  let h = '';
-  if (tab === 'devices') {
-    if (!LHQ.paired()) h = '<p class="caps">This device isn’t connected yet.</p>';
-    else {
-      h = (asks.length ? `<div class="sec"><h4 class="caps">Waiting for approval</h4>${asks.map((a) => `<div class="item"><span class="sp"><b>${esc(a.name)}</b> <span class="muted">· ${esc(a.code)}</span></span>
-          <button class="ghost" onclick="decide('${a.req}',false)">Deny</button><button class="btn" onclick="decide('${a.req}',true)">Approve</button></div>`).join('')}</div>` : '') +
-        `<div class="sec"><h4 class="caps">Connected</h4>${devices ? devices.map((d) => `<div class="item"><span class="sp"><b>${esc(d.name)}</b>${d.id === me ? ' <span class="tag">this one</span>' : ''}<br><span class="muted">Last used ${esc(d.lastUsed)}</span></span>
-          <button class="danger" onclick="removeDevice('${d.id}','${esc(d.name).replace(/'/g, '')}')">Remove</button></div>`).join('') : '<p class="muted">Loading…</p>'}</div>
-        <p class="muted" style="font-size:13px;color:var(--muted)">New devices and shortcuts ask for access, then appear above for you to approve. Removing one disconnects it straight away.</p>`;
-    }
-  }
-  if (tab === 'shortcut') {
-    if (!LHQ.paired()) h = '<p class="caps">Connect this device first.</p>';
-    else {
-      const keys = ['home', 'today', 'log', 'sort', 'health', 'money', 'ahead', 'systems'];
-      h = `<div class="sec"><h4 class="caps">Open straight to</h4><div class="seg" id="pick">${keys.map((k, i) => `<button data-k="${k}" class="${i === 2 ? 'on' : ''}">${LHQ.PAGES[k].name}</button>`).join('')}</div>
-        <div class="linkbox" id="lnk"></div>
-        <div class="row"><button class="btn" onclick="copyLink()">Copy link</button>${navigator.share ? '<button class="ghost" onclick="shareLink()">Share…</button>' : ''}</div></div>
-        <div class="sec"><h4 class="caps">Then</h4><ol class="steps">
-          <li>Open the link on the phone or device (Safari on iPhone).</li>
-          <li>Share › <b>Add to Home Screen</b>, then open the new icon.</li>
-          <li>It asks for access. Approve it here (or on any connected device). Once only.</li></ol></div>`;
-    }
-  }
-  if (tab === 'look') {
-    const t = LHQ.themePref();
-    h = `<div class="sec"><h4 class="caps">Theme</h4><div class="seg" id="themes">${[['auto', 'Auto'], ['paper', 'Paper'], ['night', 'Night'], ['ink', 'E-ink']].map(([k, n]) => `<button data-k="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <p class="muted" style="font-size:13px;color:var(--muted)">Auto follows the device: Paper by day, Night when it’s dark. E-ink is pure black on white with no motion, for a Kindle or e-ink tablet. Saved on this device only.</p></div>
-      <div class="sec"><h4 class="caps">Alerts</h4>
-        <div class="item"><span class="sp">New devices<br><span class="muted" id="ntf">${window.Notification ? (Notification.permission === 'granted' ? 'On: this device alerts you when a device asks to connect (while Life HQ is open, even in the background).' : 'Get an alert here when a device asks to connect.') : 'This browser can’t show alerts; requests appear at the top of the home page.'}</span></span>
-          ${window.Notification && Notification.permission !== 'granted' ? '<button class="ghost" onclick="allowAlerts()">Turn on</button>' : ''}</div></div>
-      <div class="sec"><h4 class="caps">Life HQ</h4>
-        <div class="item"><span class="sp">Version <b>${esc(LHQ.VERSION)}</b><br><span class="muted" id="upd">Checks GitHub for the newest version.</span></span>
-          <button class="ghost" onclick="checkUpdate()">Check for updates</button></div>
-        <div class="item"><span class="sp">Refresh<br><span class="muted">Reloads this page with fresh data and files.</span></span><button class="ghost" onclick="LHQ.update()">Refresh</button></div></div>
-      ${LHQ.paired() ? `<div class="sec"><h4 class="caps">This device</h4><div class="item"><span class="sp">${esc((LHQ.device() || {}).name || 'This device')}</span><button class="danger" onclick="disconnect()">Disconnect</button></div></div>` : ''}`;
-  }
-  $('mbody').innerHTML = h;
-  if (tab === 'shortcut' && $('pick')) { $('pick').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; [...$('pick').children].forEach((b) => b.classList.toggle('on', b === e.target)); showLink(k); }; showLink('log'); }
-  if (tab === 'look') $('themes').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; LHQ.setTheme(k); paint(); };
-}
-let link = '';
-function showLink(k) { link = LHQ.shortcutLink(k); $('lnk').textContent = link; }
-function copyLink() { navigator.clipboard.writeText(link).then(() => LHQ.toast('Link copied')); }
-function shareLink() { navigator.share({ title: 'Life HQ', url: link }).catch(() => {}); }
-async function removeDevice(id, name) {
-  if (!confirm(`Disconnect ${name}? It will need approving again.`)) return;
-  try { await LHQ.call('revoke', { id }); } catch (e) {}
-  if (id === me) { LHQ.forget(); $('menu').close(); renderGate(); return; }
-  loadDevices();
-}
-async function allowAlerts() { try { await Notification.requestPermission(); } catch (e) {} paint(); }
-async function checkUpdate() {
-  const el = $('upd'); el.textContent = 'Checking…';
-  try {
-    const v = await LHQ.latest();
-    if (v === LHQ.VERSION) el.textContent = 'You’re on the newest version.';
-    else el.innerHTML = `${esc(v)} is available. <a href="#" onclick="LHQ.update();return false">Update now</a>`;
-  } catch (e) { el.textContent = 'Couldn’t check (offline?).'; }
-}
-function disconnect() { if (!confirm('Disconnect this device from Life HQ?')) return; const d = LHQ.device(); if (d) removeDevice(d.id, d.name); }
-
 /* start */
 $('ver').textContent = 'Life HQ ' + LHQ.VERSION;
 renderClock(); renderTiles(); renderStrip(); refresh();
 setInterval(() => { renderClock(); renderStrip(); }, 30000);
-setInterval(() => { if (!$('menu').open) loadAsks(); }, 15000);   // keeps checking in the background, for alerts
+setInterval(loadAsks, 15000);   // keeps checking in the background, for alerts
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 </script>
 </body>

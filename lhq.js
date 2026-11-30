@@ -1,5 +1,5 @@
-/* Life HQ · lhq.js · v1.3 (30 Nov 2026)
-   Shared by every Life HQ page on plumpavo59.github.io (home, go, Systems Hub, and the Dashboard's storage).
+/* Life HQ · lhq.js · v1.4 (30 Nov 2026) · one settings page (settings.html) for Life HQ and the Dashboard; theme follows across open pages
+   Shared by every Life HQ page on plumpavo59.github.io (home, go, settings, Systems Hub, Sort, and the Dashboard's storage).
    One device token for everything: it lives in localStorage as hl.endpoint / hl.token / hl.device,
    the same keys the Dashboard (health-log) uses, so pairing one pairs the other.
    The token is issued by the Ru - Inbox Receiver Apps Script (Api.gs); only its hash is kept there. */
@@ -26,6 +26,9 @@
 
   /* Theme: auto (paper by day setting, night when the device is dark), paper, night, ink (e-ink). */
   const dark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  /* v1.4: the Dashboard used hq.theme (light/dark/auto) until v99; carry its choice over once. */
+  try { if (localStorage.getItem('lhq.theme') === null && localStorage.getItem('hq.theme') !== null) {
+    const o = JSON.parse(localStorage.getItem('hq.theme')); localStorage.setItem('lhq.theme', JSON.stringify(o === 'dark' ? 'night' : o === 'light' ? 'paper' : 'auto')); } } catch (e) {}
   function themePref() { try { return JSON.parse(localStorage.getItem('lhq.theme')) || 'auto'; } catch (e) { return 'auto'; } }
   function applyTheme() {
     const p = themePref();
@@ -37,8 +40,11 @@
   }
   if (dark) { try { dark.addEventListener('change', applyTheme); } catch (e) { dark.addListener(applyTheme); } }
   applyTheme();
+  /* v1.4: a theme picked on another page (or tab) applies here too, including when coming back to a page. */
+  window.addEventListener('storage', (e) => { if (e.key === 'lhq.theme') applyTheme(); });
+  window.addEventListener('pageshow', applyTheme);
 
-  const VERSION = 'v1.3 · 30 Nov';   // also in version.json; bump both with each release
+  const VERSION = 'v1.4 · 30 Nov';   // also in version.json; bump both with each release
 
   const LHQ = {
     LS, PAGES, applyTheme, themePref, VERSION,
@@ -46,10 +52,19 @@
     pageUrl(k) { return (PAGES[k] || PAGES.home).url; },
     /** The newest version on GitHub, without any cached copy. */
     async latest() { const r = await fetch('/life-hq/version.json?t=' + Date.now(), { cache: 'no-store' }); return (await r.json()).version; },
-    /** Fetch fresh copies of the Life HQ files, then reload. */
+    /** Fetch fresh copies of the Life HQ files (and the Dashboard's, via its service worker), then reload. */
     async update() {
-      try { await Promise.all(['/life-hq/', '/life-hq/lhq.js', '/life-hq/lhq.css', '/life-hq/go.html', location.pathname].map((u) => fetch(u, { cache: 'reload' }))); } catch (e) {}
+      try { await Promise.all(['/life-hq/', '/life-hq/lhq.js', '/life-hq/lhq.css', '/life-hq/go.html', '/life-hq/settings.html', location.pathname].map((u) => fetch(u, { cache: 'reload' }))); } catch (e) {}
+      try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration('/health-log/'); if (reg) await reg.update(); } catch (e) {}
       location.reload();
+    },
+    /** v1.4: the one settings page, for Life HQ and the Dashboard. */
+    settingsUrl(from) { return '/life-hq/settings.html' + (from ? '#from=' + encodeURIComponent(from) : ''); },
+    /** v1.4: a suggestion goes to the inbox through the receiver, like a Dashboard capture ("Dashboard: …"). */
+    async suggest(app, text) {
+      const r = await this.call('dash', { fn: 'saveDashboardLog', args: [app + ': ' + text, 'sg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)] });
+      if (!r || !r.success || (r.result && r.result.success === false)) throw new Error((r && (r.error || (r.result && r.result.error))) || 'Not sent.');
+      return r;
     },
     setTheme(t) { try { localStorage.setItem('lhq.theme', JSON.stringify(t)); } catch (e) {} return applyTheme(); },
     endpoint: () => LS.get('endpoint', ''),

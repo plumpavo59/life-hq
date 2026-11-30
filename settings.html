@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- Life HQ · settings.html · v1.4 (30 Nov 2026) · one settings page for Life HQ and the Dashboard (theme, Dashboard tabs, devices, suggestions, version) -->
+<html lang="en-GB" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2ede3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life HQ">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Settings · Life HQ</title>
+<script src="lhq.js"></script>
+<link rel="stylesheet" href="lhq.css">
+<style>
+.page{max-width:640px;margin:0 auto;padding:22px 20px 60px}
+.top{display:flex;align-items:center;gap:10px;margin:0 0 26px}
+.top h1{margin:0;font-size:30px;font-weight:700}
+.sec{margin:0 0 30px}
+.sec>h4{margin:0 0 10px}
+.item .muted b{color:var(--text);font-weight:600}
+.seg.multi button.on{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--amber)}
+[data-theme=ink] .seg.multi button.on{box-shadow:inset 0 0 0 2px #000;font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+textarea{width:100%;min-height:76px;resize:vertical}
+select{min-width:0}
+.sub{margin:16px 0 8px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <button class="icon-btn" id="back" title="Back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 class="serif">Settings</h1>
+  </header>
+
+  <section class="sec">
+    <h4 class="caps">Theme</h4>
+    <div class="seg" id="themes"></div>
+  </section>
+
+  <section class="sec">
+    <h4 class="caps">Dashboard</h4>
+    <div class="sub">Tabs on this device</div>
+    <div class="seg multi" id="tabs"></div>
+    <div class="sub">Opens on</div>
+    <div class="seg" id="start"></div>
+    <div id="dashMore" style="margin-top:14px"></div>
+  </section>
+
+  <section class="sec" id="devSec">
+    <h4 class="caps">Devices</h4>
+    <div id="devs"></div>
+  </section>
+
+  <section class="sec" id="sgSec">
+    <h4 class="caps">Suggest</h4>
+    <div class="seg" id="sgApp"></div>
+    <textarea id="sgText" style="margin-top:10px" placeholder="A change you’d like…" maxlength="2000"></textarea>
+    <div class="row"><span class="sp"></span><button class="btn" id="sgSend">Send</button></div>
+  </section>
+
+  <section class="sec">
+    <h4 class="caps">Version</h4>
+    <div class="item"><span class="sp">Life HQ <b id="vL"></b> · Dashboard <b id="vD"></b><br><span class="muted" id="upd"></span></span>
+      <button class="ghost" id="check">Check for updates</button></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id), esc = LHQ.esc, LS = LHQ.LS;
+const seg = (el, items, on, cb) => { el.innerHTML = items.map(([k, n]) => `<button data-k="${k}" class="${on(k) ? 'on' : ''}">${esc(n)}</button>`).join(''); el.onclick = (e) => { const k = e.target.dataset.k; if (k) cb(k); }; };
+
+/* where to go back to: #from=/health-log/#tab=log, else the page before, else Life HQ */
+const FROM = (() => { const m = /[#&]from=([^&]+)/.exec(location.hash); const f = m ? decodeURIComponent(m[1]) : ''; return /^\/[\w\-/.#=]*$/.test(f) ? f : ''; })();
+$('back').onclick = () => {
+  const ref = document.referrer.indexOf(location.origin) === 0 ? new URL(document.referrer).pathname : '';
+  if (ref && history.length > 1 && (!FROM || FROM.split('#')[0] === ref)) history.back();
+  else if (FROM) location.href = FROM;
+  else location.href = '/life-hq/';
+};
+
+/* theme: one choice for every page on this device */
+function paintTheme() { const t = LHQ.themePref(); seg($('themes'), [['auto', 'Auto'], ['paper', 'Paper'], ['night', 'Night'], ['ink', 'E-ink']], (k) => k === t, (k) => { LHQ.setTheme(k); paintTheme(); }); }
+
+/* Dashboard: same storage keys the Dashboard reads (hl.tabs, hl.start) */
+const TABS = [['today', 'Today'], ['ahead', 'Ahead'], ['sort', 'Sort'], ['money', 'Money'], ['trends', 'Health'], ['log', 'Log']];
+const tabsOn = () => { const t = LS.get('tabs', null); const ok = Array.isArray(t) ? t.filter((x) => TABS.some(([k]) => k === x)) : []; return ok.length ? ok : TABS.map(([k]) => k); };
+function paintDash() {
+  const on = tabsOn(), start = LS.get('start', null);
+  seg($('tabs'), TABS, (k) => on.includes(k), (k) => {
+    const next = on.includes(k) ? on.filter((x) => x !== k) : TABS.map(([x]) => x).filter((x) => on.includes(x) || x === k);
+    if (!next.length) return LHQ.toast('Keep at least one tab');
+    LS.set('tabs', next); paintDash();
+  });
+  const shown = TABS.filter(([k]) => on.includes(k)), cur = start && on.includes(start) ? start : '';
+  seg($('start'), [['', 'Default']].concat(shown), (k) => k === cur, (k) => { if (k) LS.set('start', k); else LS.del('start'); paintDash(); });
+  const L = [['Health tracker', 'https://docs.google.com/spreadsheets/d/1QkafN7IUI48_fNUCXt7eW6dty-is6qXV-SKTliwmRLY/edit'], ['Life HQ sheet', 'https://docs.google.com/spreadsheets/d/1apxgN6nt1-eRLEs4FPoLxlz_jCRTNHENTv1BKb0A3Ss/edit'], ['Todoist', 'https://app.todoist.com/app/today']];
+  $('dashMore').innerHTML = (LHQ.paired() ? `<div class="item"><span class="sp">Share the Health page</span><button class="ghost" onclick="copyShare()">Copy link</button></div>` : '') +
+    `<div class="links" style="margin-top:10px">${L.map(([n, u]) => `<a class="pill" href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>`;
+}
+async function copyShare() {
+  const id = LHQ.idFromEp(LHQ.endpoint()); if (!id) return;
+  const link = location.origin + '/health-log/#share=' + id;
+  try { await navigator.clipboard.writeText(link); LHQ.toast('Link copied'); } catch (e) { prompt('Copy this link:', link); }
+}
+
+/* devices: approvals, connected list, shortcuts, alerts, this device */
+let devices = null, me = '', asks = [], scKey = 'today';
+async function loadDevices() {
+  if (!LHQ.paired()) return paintDevices();
+  try { const [d, a] = await Promise.all([LHQ.call('devices'), LHQ.call('pair_pending')]); if (d.success) { devices = d.devices; me = d.me; } asks = a.success ? a.requests : []; } catch (e) {}
+  paintDevices();
+}
+function paintDevices() {
+  if (!LHQ.paired()) { $('devs').innerHTML = `<div class="item"><span class="sp">Not connected</span><a class="btn" href="/life-hq/">Connect</a></div>`; return; }
+  const keys = ['home', 'today', 'log', 'sort', 'health', 'money', 'ahead', 'systems'];
+  $('devs').innerHTML =
+    asks.map((a) => `<div class="item"><span class="sp"><b>${esc(a.name)}</b> <span class="muted">wants access · ${esc(a.code)}</span></span>
+      <button class="ghost" onclick="decide('${a.req}',false)">Deny</button><button class="btn" onclick="decide('${a.req}',true)">Approve</button></div>`).join('') +
+    (devices ? devices.map((d) => `<div class="item"><span class="sp">${esc(d.name)}${d.id === me ? ' <span class="tag">this one</span>' : ''}<br><span class="muted">${esc(d.lastUsed)}</span></span>
+      <button class="danger" onclick="removeDevice('${d.id}')">${d.id === me ? 'Disconnect' : 'Remove'}</button></div>`).join('') : '<div class="item"><span class="muted">Loading…</span></div>') +
+    `<div class="item"><span class="sp">Shortcut to</span><select id="scPick">${keys.map((k) => `<option value="${k}" ${k === scKey ? 'selected' : ''}>${LHQ.PAGES[k].name}</option>`).join('')}</select>
+      <button class="ghost" onclick="copyShortcut()">Copy link</button></div>` +
+    (window.Notification && Notification.permission !== 'granted' ? `<div class="item"><span class="sp">Alerts for new devices</span><button class="ghost" onclick="allowAlerts()">Turn on</button></div>` : '');
+  $('scPick').onchange = (e) => { scKey = e.target.value; };
+}
+async function decide(req, ok) {
+  try { const r = await LHQ.call(ok ? 'pair_approve' : 'pair_deny', { req }); LHQ.toast(r.success ? (ok ? 'Approved' : 'Denied') : r.error); } catch (e) { LHQ.toast(e.message); }
+  loadDevices();
+}
+async function removeDevice(id) {
+  const d = (devices || []).find((x) => x.id === id); if (!d) return;
+  if (!confirm(id === me ? 'Disconnect this device?' : `Remove ${d.name}? It will need approving again.`)) return;
+  try { await LHQ.call('revoke', { id }); } catch (e) {}
+  if (id === me) { LHQ.forget(); paintDash(); }
+  loadDevices();
+}
+function copyShortcut() {
+  const link = LHQ.shortcutLink(scKey);
+  if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) return navigator.share({ title: 'Life HQ', url: link }).catch(() => {});
+  navigator.clipboard.writeText(link).then(() => LHQ.toast('Link copied'), () => prompt('Copy this link:', link));
+}
+async function allowAlerts() { try { await Notification.requestPermission(); } catch (e) {} paintDevices(); }
+
+/* suggestions: to the inbox through the receiver */
+const fromApp = /health-log/.test(FROM) ? 'Dashboard' : /sort/.test(FROM) ? 'Sort' : /systems-hub/.test(FROM) ? 'Systems' : 'Life HQ';
+let sgApp = fromApp;
+function paintSuggest() {
+  $('sgSec').hidden = !LHQ.paired();
+  seg($('sgApp'), ['Life HQ', 'Dashboard', 'Sort', 'Systems'].map((a) => [a, a]), (k) => k === sgApp, (k) => { sgApp = k; paintSuggest(); });
+}
+$('sgSend').onclick = async () => {
+  const b = $('sgSend'), t = $('sgText').value.trim(); if (!t || b.disabled) return;
+  b.disabled = true;
+  try { await LHQ.suggest(sgApp, t); $('sgText').value = ''; LHQ.toast('Sent to the inbox'); } catch (e) { LHQ.toast(e.message); }
+  b.disabled = false;
+};
+
+/* version: Life HQ files here, the Dashboard's from its last run on this device */
+function paintVersion() { $('vL').textContent = LHQ.VERSION; $('vD').textContent = LS.get('appVersion', '–'); }
+$('check').onclick = async () => {
+  $('upd').textContent = 'Checking…';
+  try {
+    const get = (u) => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => j.version).catch(() => '');
+    const [l, d] = await Promise.all([get('/life-hq/version.json'), get('/health-log/version.json')]);
+    const newer = [l && l !== LHQ.VERSION ? 'Life HQ ' + l : '', d && d !== LS.get('appVersion', '') ? 'Dashboard ' + d : ''].filter(Boolean);
+    $('upd').innerHTML = newer.length ? `${esc(newer.join(' · '))} · <a href="#" onclick="LHQ.update();return false">Update</a>` : 'Up to date';
+  } catch (e) { $('upd').textContent = 'Couldn’t check'; }
+};
+
+function paint() { paintTheme(); paintDash(); paintDevices(); paintSuggest(); paintVersion(); }
+paint(); loadDevices();
+window.addEventListener('pageshow', (e) => { if (e.persisted) { paint(); loadDevices(); } });
+</script>
+</body>
+</html>
