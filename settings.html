@@ -70,6 +70,11 @@ details.fold>.in{padding:0 2px 18px}
     <div class="seg" id="themes"></div>
   </section>
 
+  <section class="sec">
+    <h4 class="caps">This device</h4>
+    <div class="seg" id="kind"></div>
+  </section>
+
   <details class="fold" id="dashFold">
     <summary><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Dashboard<span class="sp"></span><span class="n" id="dashN"></span></summary>
     <div class="in">
@@ -220,7 +225,10 @@ $('check').onclick = async () => {
   } catch (e) { $('upd').textContent = 'Couldn’t check'; }
 };
 
-function paint() { paintWho(); paintTheme(); paintDash(); paintDevices(); paintSuggest(); paintVersion(); }
+/* v1.9: computer or phone (computers get Finder buttons in Systems) */
+function paintKind() { const k = LHQ.deviceKindPref(), guess = LHQ.isComputer() ? 'computer' : 'phone';
+  seg($('kind'), [['auto', 'Auto (' + (k === 'auto' ? guess : 'guess') + ')'], ['computer', 'Computer'], ['phone', 'Phone or tablet']], (x) => x === k, (x) => { LHQ.setDeviceKind(x); paintKind(); }); }
+function paint() { paintWho(); paintTheme(); paintKind(); paintDash(); paintDevices(); paintSuggest(); paintVersion(); }
 paint(); loadDevices();
 window.addEventListener('pageshow', (e) => { if (e.persisted) { paint(); loadDevices(); } });
 window.addEventListener('storage', (e) => { if (e.key === 'lhq.theme') paintTheme(); if (e.key === 'hl.tabs' || e.key === 'hl.start') paintDash(); });

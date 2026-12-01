@@ -44,7 +44,7 @@
   window.addEventListener('storage', (e) => { if (e.key === 'lhq.theme') applyTheme(); });
   window.addEventListener('pageshow', applyTheme);
 
-  const VERSION = 'v1.8 · 1 Dec';   // also in version.json; bump both with each release
+  const VERSION = 'v1.9 · 1 Dec';   // also in version.json; bump both with each release
 
   const LHQ = {
     LS, PAGES, applyTheme, themePref, VERSION,
@@ -65,6 +65,14 @@
       const r = await this.call('dash', { fn: 'saveDashboardLog', args: [app + ': ' + text, 'sg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)] });
       if (!r || !r.success || (r.result && r.result.success === false)) throw new Error((r && (r.error || (r.result && r.result.error))) || 'Not sent.');
       return r;
+    },
+    /** v1.9: is this a computer (Finder links etc.) or a phone/tablet? Settings › This device; auto guesses. */
+    deviceKindPref() { try { return JSON.parse(localStorage.getItem('lhq.deviceKind')) || 'auto'; } catch (e) { return 'auto'; } },
+    setDeviceKind(k) { try { localStorage.setItem('lhq.deviceKind', JSON.stringify(k)); } catch (e) {} },
+    isComputer() {
+      const p = this.deviceKindPref(); if (p !== 'auto') return p === 'computer';
+      const ua = navigator.userAgent;
+      return !/iPhone|iPad|Android|Kindle|Silk|Mobile/.test(ua) && !(/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     },
     setTheme(t) { try { localStorage.setItem('lhq.theme', JSON.stringify(t)); } catch (e) {} return applyTheme(); },
     endpoint: () => LS.get('endpoint', ''),
