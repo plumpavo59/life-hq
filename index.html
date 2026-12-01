@@ -26,9 +26,17 @@
 .sky .sun{fill:var(--amber);stroke:none}
 .sky .moon{fill:var(--text);stroke:none}
 .menu-btn{margin:-4px -6px 0 0}
-.tiles{--cols:3}
+/* v1.8 home: the Dashboard parts in one card (Today spans two rows), projects as cards below */
+.dash{display:grid;grid-template-columns:1.15fr 1fr 1fr;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+.dash .tile{background:transparent;box-shadow:0 0 0 .5px var(--line)}
+.dash .tile:hover{background:var(--hover)}
+.dash .today{grid-row:span 2;justify-content:center}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.row3 .tile{border:1px solid var(--line);border-radius:14px;box-shadow:none;background:var(--panel);min-height:104px}
+.row3 .tile:hover{background:var(--hover)}
+.later{color:var(--faint);font-size:12px;margin:14px 4px 0;display:flex;align-items:center;gap:8px}
+.later svg.i{width:15px;height:15px}
 @media (max-width:520px){.page{padding:26px 14px 30px}.tile{padding:18px 13px 20px;min-height:116px}.tile .t{font-size:14px}.tile .s{font-size:12px}.sky{width:84px;height:44px}}
-.tiles .tile:nth-child(3n){box-shadow:0 1px 0 var(--line)}
 .strip{padding:22px 4px 0;display:flex;flex-direction:column;gap:8px}
 .strip .line{display:flex;align-items:baseline;gap:10px;font-size:15px}
 .strip .when{color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
@@ -59,7 +67,7 @@
 
   <section id="gate"></section>
   <section id="asks"></section>
-  <nav class="tiles" id="tiles" aria-label="Apps"></nav>
+  <nav class="home" id="tiles" aria-label="Apps"></nav>
   <div class="foot"><span id="ver"></span></div>
 </main>
 
@@ -96,12 +104,17 @@ const TILES = [
 ];
 
 function renderTiles() {
-  $('tiles').innerHTML = TILES.map((x) => {
+  const tile = (x) => {
     const inner = `${I(ICON[x.k])}<span class="t">${esc(x.t)}</span><span class="s" ${x.id ? `id="${x.id}"` : ''}>${esc(x.s)}</span>${x.ext ? EXT : ''}`;
     if (x.off) return `<div class="tile off" aria-disabled="true" title="Not connected to Life HQ yet">${inner}</div>`;
     const href = x.href || LHQ.pageUrl(x.k);
-    return `<a class="tile" ${x.k === 'sort' ? 'id="tSort"' : ''} href="${esc(href)}" ${x.ext ? 'target="_blank" rel="noopener"' : ''}>${inner}</a>`;
-  }).join('');
+    return `<a class="tile ${x.k}" ${x.k === 'sort' ? 'id="tSort"' : ''} href="${esc(href)}" ${x.ext ? 'target="_blank" rel="noopener"' : ''}>${inner}</a>`;
+  };
+  const by = (keys) => keys.map((k) => tile(TILES.find((x) => x.k === k))).join('');
+  const off = TILES.filter((x) => x.off);
+  $('tiles').innerHTML = `<div class="dash">${by(['today', 'log', 'sort', 'health', 'money'])}</div>
+    <div class="row3">${by(['plants', 'maru', 'systems'])}</div>
+    ${off.map((x) => `<div class="later" title="Not connected to Life HQ yet">${I(ICON[x.k])}${esc(x.t)} · not connected yet</div>`).join('')}`;
 }
 
 /* masthead: day, date and a small line-drawn sky that follows the time of day */
